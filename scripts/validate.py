@@ -9,7 +9,8 @@ REQUIRED = [
     "AGENTS.md", "CLAUDE.md", "HANDOFF.md", "README.md",
     "docs/01-peran.md", "docs/02-failover-kuota.md", "docs/03-alur-end-to-end.md",
     "docs/04-kerja-kreatif.md", "docs/05-pakai-pstack-lauren.md", "docs/06-bukti-dan-merge.md",
-    "docs/07-dr-eggbot.md", "docs/08-papan-dan-a2a.md",
+    "docs/07-dr-eggbot.md", "docs/08-papan-dan-a2a.md", "scripts/board.py",
+    ".github/workflows/board.yml", "templates/board-setup.md",
     "templates/brief.md", "templates/verdict.md", "templates/pr.md", "templates/handoff.md",
     "templates/creative-asset.md",
 ]
