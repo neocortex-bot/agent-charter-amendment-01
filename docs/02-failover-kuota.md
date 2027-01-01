@@ -1,54 +1,73 @@
-# 02 — Failover Kuota (jantung amandemen ini)
+# 02 — Quota failover state machine (NORMATIVE)
 
-## Kenapa
-Claude Pro punya batas pemakaian 5 jam + mingguan. Saat habis, pekerjaan tidak boleh berhenti total — tetapi kualitas tidak boleh turun. Karena itu Grok Bot mengambil alih **secara terbatas**, lalu Claude Code wajib mengaudit.
+States: `CLAUDE_ACTIVE`, `FAILOVER`, `REVIEW_REQUIRED`.
+Transitions are triggered by conditions. Each transition lists mandatory actions.
 
-## Saat kuota Claude Code hampir habis
-1. Claude Code menyelesaikan langkah yang sedang berjalan (jangan berhenti di tengah edit).
-2. Claude Code memperbarui `HANDOFF.md`:
-   - status, branch, PR terbuka;
-   - daftar pekerjaan yang **boleh** diambil Grok Bot (kecil, jelas, ada definisi selesai);
-   - daftar area yang **tidak boleh** disentuh;
-   - catatan untuk review nanti.
-3. Commit + push `HANDOFF.md` ke branch kerja (atau buat PR draft).
-4. Beri tahu operator: "kuota habis, handoff siap".
+## State 1: CLAUDE_ACTIVE (default)
 
-## Saat kuota Claude Code habis (mode Grok Bot)
-Grok Bot:
-1. Membaca `HANDOFF.md` dan `AGENTS.md`.
-2. Hanya mengambil item di daftar "boleh dikerjakan". Tidak menambah pekerjaan lain.
-3. Menulis kode dengan gaya yang sama seperti repo (ikuti file yang ada), tanpa dependensi baru, tanpa refactor di luar lingkup.
-4. Menjalankan test + verifikasi, lalu membuka PR dengan label **`grokbot-authored`**.
-5. Menulis di PR: apa yang dikerjakan, bukti, dan bagian mana yang paling ia ragukan (untuk membantu review Claude).
-6. Memperbarui `HANDOFF.md`: item selesai, item tersisa.
+Entry condition: Claude Code can start a session.
 
-Yang **tidak boleh** dilakukan Grok Bot saat mode cadangan:
-- Merge PR-nya sendiri.
-- Menyentuh area yang dilarang di `HANDOFF.md`.
-- Menambah dependensi, mengubah CI, arsitektur, skema database, auth.
-- Mengerjakan hal di luar daftar.
-- Mengklaim selesai tanpa bukti.
+Mandatory actions while in this state:
+- Claude Code performs primary engineering work.
+- Claude Code MUST check whether any `grokbot-authored` PR/commit exists that has no Claude Code verdict yet. If yes, transition to `REVIEW_REQUIRED` immediately.
 
-## Saat kuota Claude Code aktif kembali (WAJIB)
-**Langkah pertama Claude Code, sebelum pekerjaan lain:**
-1. Baca `HANDOFF.md` (versi Grok Bot).
-2. Daftar semua PR/commit berlabel `grokbot-authored` sejak handoff.
-3. Review setiap satu:
-   - baca diff;
-   - jalankan ulang test dan verifikasi;
-   - cek apakah ada helper/dependensi baru yang tidak perlu;
-   - cek apakah ada perubahan di luar lingkup `HANDOFF.md`;
-   - cek bukti live (screenshot/log).
-4. Keluarkan verdict untuk masing-masing: `PASS`, `ISSUES`, atau `BLOCKED` (format di `templates/verdict.md`).
-5. `ISSUES` → Claude memperbaiki atau meminta Grok Bot memperbaiki (jika kuota masih ada); `BLOCKED` → kembalikan ke operator.
-6. Baru setelah semua direview, Claude Code melanjutkan pekerjaan barunya.
+## Transition CLAUDE_ACTIVE → FAILOVER
 
-**Aturan keras:** tidak ada PR `grokbot-authored` yang di-merge sebelum Claude Code memberi `PASS`. Branch protection/CI dapat menegakkan ini lewat required check bernama `claude-review`.
+Trigger: Claude Code receives a usage-limit error or cannot continue a session.
 
-## Ringkasan siklus
+Mandatory actions before stopping (Claude Code):
+1. Finish the current atomic step; do not stop mid-edit.
+2. Update `HANDOFF.md` using `templates/handoff.md`:
+   - increment the handoff number;
+   - list ONLY tasks Grok Bot is allowed to do, each with a testable "done when" criterion and required evidence;
+   - list forbidden areas;
+   - list what is already complete with evidence;
+   - list what Claude Code wants checked later.
+3. Commit and push `HANDOFF.md`.
+4. Emit a message to the operator: `STATE=FAILOVER HANDOFF=<n>`.
+
+## State 2: FAILOVER
+
+Entry condition: `HANDOFF.md` has an active handoff block and Claude Code quota is exhausted.
+
+Mandatory rules for Grok Bot:
+- MUST read `AGENTS.md` then the newest `HANDOFF.md` block before any action.
+- MUST work ONLY on items listed under "Boleh dikerjakan Grok Bot".
+- MUST NOT edit files listed under "Jangan disentuh".
+- MUST NOT merge any PR.
+- MUST NOT add dependencies or change schema, auth, CI, or architecture.
+- MUST NOT perform creative work.
+- MUST use included Grok models; MUST NOT use paid third-party models without operator approval.
+- MUST open one PR per item with label `grokbot-authored`, and MUST include in the PR: what was done, evidence, and a list of uncertain points for Claude Code to check.
+- MUST update `HANDOFF.md` after each item: `not started | in progress | done (PR #n) | blocked (<reason>)`.
+- MUST stop and escalate to the operator if an item is ambiguous or the required work exceeds the listed scope.
+
+## Transition FAILOVER → REVIEW_REQUIRED
+
+Trigger: Claude Code quota is restored and a session starts.
+
+## State 3: REVIEW_REQUIRED
+
+Entry condition: Claude Code session started; unreviewed `grokbot-authored` work exists.
+
+Mandatory actions (Claude Code), in this exact order:
+1. Read `HANDOFF.md` (newest block).
+2. Enumerate all commits/PRs labeled `grokbot-authored` created since the handoff timestamp.
+3. For each: read the diff, re-run tests and verification commands, check for unneeded helpers/dependencies, check for out-of-scope edits, check live evidence.
+4. Emit a VERDICT per PR using `templates/verdict.md` with the exact head SHA.
+5. If any verdict is `ISSUES`: fix it, or send the fix list back as a new handoff item.
+6. If any verdict is `BLOCKED`: escalate to the operator.
+7. Update `HANDOFF.md` with review results.
+8. ONLY after all items are reviewed, transition to `CLAUDE_ACTIVE`.
+
+Hard rules:
+- A PR labeled `grokbot-authored` MUST NOT be merged before a Claude Code `VERDICT: PASS` on the exact head SHA.
+- Skipping this review is a charter violation and MUST be reported.
+
+## State diagram
+
 ```
-Claude aktif → kerja → HANDOFF.md → kuota habis
-   → Grok Bot ambil item terbatas → PR label grokbot-authored
-   → kuota Claude aktif → Claude review SEMUA pekerjaan Grok Bot dulu → verdict
-   → PASS → merge (atau operator untuk risiko tinggi) → lanjut kerja baru
+CLAUDE_ACTIVE --(quota exhausted)--> FAILOVER
+FAILOVER --(Claude session starts)--> REVIEW_REQUIRED
+REVIEW_REQUIRED --(all reviewed + verdicts issued)--> CLAUDE_ACTIVE
 ```

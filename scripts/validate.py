@@ -9,7 +9,9 @@ REQUIRED = [
     "AGENTS.md", "CLAUDE.md", "HANDOFF.md", "README.md",
     "docs/01-peran.md", "docs/02-failover-kuota.md", "docs/03-alur-end-to-end.md",
     "docs/04-kerja-kreatif.md", "docs/05-pakai-pstack-lauren.md", "docs/06-bukti-dan-merge.md",
+    "docs/07-dr-eggbot.md",
     "templates/brief.md", "templates/verdict.md", "templates/pr.md", "templates/handoff.md",
+    "templates/creative-asset.md",
 ]
 SECRET = [re.compile(p) for p in (
     r"sk-[A-Za-z0-9]{20,}", r"ghp_[A-Za-z0-9]{20,}", r"AKIA[0-9A-Z]{16}",
