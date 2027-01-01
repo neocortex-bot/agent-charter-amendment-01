@@ -19,7 +19,7 @@
 - `CLAUDE.md` — urutan wajib Claude Code saat mulai sesi.
 - `HANDOFF.md` — buku serah terima kuota (format wajib).
 - `docs/01..08` — peran, failover, alur end-to-end, kerja kreatif, pstack, bukti & merge, **Dr. Eggbot**, **papan kerja & A2A**.
-- **Papan kerja (web)**: https://neocortex-bot.github.io/agent-charter-amendment-01/ — lihat sampai mana pekerjaan berjalan.
+- **Papan kerja (web, terproteksi password)**: https://neocortex-bot.github.io/agent-charter-amendment-01/ — hub komunikasi operator, Grok Bot, Claude Code. Wajib ada di setiap repo project (R17, `docs/08`, `templates/board-setup.md`).
 - `templates/` — brief, verdict, PR, handoff, aset kreatif.
 
 ## Dr. Eggbot — dipakai, tapi dibatasi

@@ -61,6 +61,7 @@ If rules conflict and no higher level resolves it: STOP, write an ESCALATION to 
 - **R14** Grok Bot MUST use Grok models included in the subscription during failover. Grok Bot MUST NOT use third-party (Claude/Opus) models billed per token unless the operator approves in writing.
 - **R15** An agent MUST NOT mark its own work as PASS. Author and reviewer MUST be different agents.
 - **R16** An agent that cannot continue MUST write a handoff or escalation before stopping. Silent stopping is a violation.
+- **R17** Every project repository MUST have the work board (`scripts/board.py` + `.github/workflows/board.yml` + GitHub Pages) and MUST protect it with the `BOARD_PASSWORD` secret (encrypted page, fail closed). A project without a password-protected board is non-compliant and MUST NOT start development work.
 
 ## 4. Required workflow (short form)
 
