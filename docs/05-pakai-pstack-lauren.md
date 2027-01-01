@@ -1,42 +1,41 @@
-# 05 — Memakai pstack (workflow Lauren Tan) secara praktis
+# 05 — pstack (Lauren Tan workflow) — NORMATIVE installation and usage
 
-pstack adalah kumpulan skill milik Lauren Tan (open source, MIT) yang membuat agent bekerja disiplin: verifikasi dulu, prototipe untuk desain, rencana per PR kecil, dan verifikasi mandiri.
+pstack is an open-source skill set (github.com/cursor/plugins, MIT). It defines how agents work with rigor: verification first, prototype for design decisions, small verifiable PRs, independent verification.
 
-## Prinsip inti pstack yang kita pakai
-1. **Verifikasi adalah segalanya** — agent harus bisa membuktikan kerjanya sendiri.
-2. **CLI kontrol** — satu alat kecil untuk menggerakkan aplikasi (buka, klik, screenshot, baca log) agar agent bisa menguji.
-3. **Peta fitur** — daftar fitur aplikasi dan cara mencapainya, agar agent tidak buta konteks.
-4. **Prototipe dulu** untuk keputusan desain, bukan dokumen abstrak.
-5. **Rencana = bukti** — setiap butir rencana punya cara membuktikan.
-6. **Perluas yang ada sebelum membuat baru**; jangan menerima desain pertama.
+## Required installation — Claude Code
 
-## Di Claude Code
+Run once per machine:
 ```bash
 /plugin marketplace add cursor/plugins
 /plugin install pstack@cursor-plugins
 /pstack:setup-pstack
 ```
-Lalu untuk pekerjaan serius:
-```
-/pstack:poteto-mode <tugas>
-```
-Skill penting:
-- `/pstack:create-verification-skill` — sekali per aplikasi, membuat CLI kontrol + peta fitur.
-- `/pstack:maintain-verification-skill` — rutin merawat peta/CLI.
-- `/pstack:architect` — untuk perubahan lintas file: beberapa kandidat desain lalu dipilih.
-- `/pstack:swarm` — banyak verifier paralel.
 
-## Di Grok Bot
-Grok Bot mendukung plugin pstack langsung (native). Pasang plugin pstack di Grok Bot, lalu pakai `/poteto-mode` untuk pekerjaan yang butuh rigor.
-Saat Grok Bot menjadi engineer cadangan, ia **wajib** memakai `/poteto-mode` dan skill verifikasi aplikasi yang sama.
+Required usage:
+- For every non-trivial task, Claude Code MUST use `/pstack:poteto-mode`.
+- Once per application, Claude Code MUST run `/pstack:create-verification-skill` to create the control CLI and feature map.
+- For changes touching multiple files, Claude Code SHOULD use `/pstack:architect`.
 
-## Yang tetap kita tambahkan di atas pstack
-- `AGENTS.md` + `HANDOFF.md` (aturan kerjasama dua bot).
-- Label `grokbot-authored` + kewajiban review Claude Code.
-- Batas kerja kreatif.
-- Persetujuan operator untuk risiko tinggi.
+## Required installation — Grok Bot
 
-## Yang dilewati (terlalu berat untuk solo founder)
-- Swarm cloud skala besar.
-- Otomasi Cursor/Grok Bot yang rumit.
-- Bot review eksternal tambahan (Macroscope dan sejenisnya) — opsional, bukan syarat.
+- Grok Bot MUST have the pstack plugin installed (native Grok Bot plugin).
+- During failover, Grok Bot MUST use `/poteto-mode` and the application verification skill created by Claude Code.
+
+## Which pstack practices are mandatory
+
+1. Verification is infrastructure: evidence is mandatory (`AGENTS.md` section 5).
+2. Control CLI exists for the application; agents MUST use it instead of eyeballing.
+3. Feature map exists at `docs/features/README.md` in the application repo; agents MUST read it before exploring UI.
+4. Design decisions use prototypes; agents MUST NOT accept the first design when alternatives exist.
+5. Plans require evidence per item; a plan item without verification is invalid.
+
+## Optional / skipped for solo founder
+
+- Large-scale cloud swarm.
+- Complex Cursor/Grok Bot automations.
+- Extra external review bots (Macroscope, Greptile, CodeRabbit) — MAY be added later, MUST NOT be a requirement.
+
+## Dr. Eggbot (pstack meta-bot)
+- MAY be used to design bots and routines.
+- MUST NOT write production code, review, or merge.
+- Full rules: `docs/07-dr-eggbot.md`.

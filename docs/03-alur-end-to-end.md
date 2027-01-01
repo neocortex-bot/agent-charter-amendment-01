@@ -1,62 +1,71 @@
-# 03 — Alur End-to-End: dari ide sampai aplikasi rilis
+# 03 — End-to-end workflow (NORMATIVE)
 
-Ditulis untuk founder non-teknis. Setiap langkah menyebut siapa yang mengerjakan dan apa yang kamu lihat.
+Steps are ordered. A step MUST NOT start before the previous gate passes.
 
-## 0. Ide (kamu)
-Tulis 1 paragraf:
-- masalah yang diselesaikan;
-- siapa penggunanya;
-- bagaimana kamu tahu itu berhasil (1–3 kriteria yang bisa dilihat).
-Contoh: "Aplikasi catatan pengeluaran. Pengguna bisa tambah pengeluaran dalam 2 ketukan. Berhasil = data tersimpan dan muncul di daftar."
+## Step 0 — Request (Operator)
+- Operator writes the request. Format: `BRIEF` (`templates/brief.md`) or plain text that Grok Bot converts.
+- Gate: request exists with a testable "done when" criterion.
 
-## 1. Brief (Grok Bot — mandor)
-Grok Bot mengubah idemu jadi brief: tujuan, batasan, definisi selesai, bukti yang diminta. Kamu baca dan setujui. Template: `templates/brief.md`.
+## Step 1 — Brief (Grok Bot)
+- Grok Bot MUST convert the request into `templates/brief.md` format: goal, audience, done-when, constraints, required evidence, risk level.
+- Grok Bot MUST send it to the operator.
+- Gate: operator approves the brief.
 
-## 2. Desain (Claude Code)
-- Kalau ada pilihan desain penting (struktur data, alur layar), Claude Code membuat 2–3 opsi berupa sketsa kode atau prototipe.
-- Kamu memilih berdasarkan tampilan/penjelasan, bukan kode.
-- Untuk perubahan besar, Claude Code menulis keputusan di `docs/adr/` (catatan keputusan arsitektur).
+## Step 2 — Design (Claude Code)
+- Trigger: change touches more than one file, or a design choice exists.
+- Claude Code MUST produce at least 2 options when a design choice exists; MAY produce throwaway prototypes.
+- If the change alters module boundaries or data schema, Claude Code MUST write an ADR in `docs/adr/`.
+- Gate: operator selects an option (or approves single design).
 
-## 3. Kerja (Claude Code)
-- Claude Code menulis kode + test.
-- Menjalankan aplikasi dan mengambil bukti (screenshot, log, angka).
-- Bekerja di branch terpisah; membuka PR lebih awal.
+## Step 3 — Implementation (Claude Code)
+- Claude Code MUST work on a branch, MUST NOT commit to `main` directly.
+- Claude Code MUST run local gates: lint, typecheck, tests, build.
+- Claude Code MUST collect evidence per `AGENTS.md` section 5.
+- Gate: local gates green and evidence complete.
 
-## 4. PR (Claude Code)
-PR kecil dengan: alasan, perubahan, bukti, risiko, rollback. Template: `templates/pr.md`.
+## Step 4 — Pull request (Claude Code)
+- MUST use `templates/pr.md`.
+- MUST be one logical change, < 400 changed lines (excluding lockfiles/generated).
+- MUST include label if applicable: `grokbot-authored`, `deps`, `needs-human`, `security`, `breaking`.
+- Gate: PR opened.
 
-## 5. Review
-- **Pekerjaan Claude Code** → diverifikasi oleh Grok Bot (mandor, cek bukti + test) dan CI. Untuk risiko tinggi → kamu.
-- **Pekerjaan Grok Bot** → wajib direview Claude Code (lihat `02-failover-kuota.md`).
-- Verdict ditulis dengan format `templates/verdict.md`.
+## Step 5 — Review
+- Author MUST NOT review own work.
+- If author is Grok Bot: reviewer MUST be Claude Code (see `docs/02-failover-kuota.md`).
+- If author is Claude Code: reviewer is Grok Bot (evidence check) + CI; high-risk requires operator.
+- Reviewer MUST emit `VERDICT` (`templates/verdict.md`) on exact head SHA.
+- Gate: `VERDICT: PASS` on exact head SHA OR operator approval for high-risk changes.
 
-## 6. Merge
-- Risiko rendah + bukti lengkap + CI hijau → boleh otomatis.
-- Risiko tinggi (arsitektur, database, auth, dependensi, CI, rilis) → **kamu** yang menyetujui.
+## Step 6 — Merge
+Merge is allowed ONLY if ALL are true:
+1. `VERDICT: PASS` on the exact head SHA being merged.
+2. CI is green on that SHA.
+3. If the PR is labeled `grokbot-authored`: Claude Code verdict exists on that SHA.
+4. If the change is high-risk (`AGENTS.md` section 7): operator approval recorded in the PR.
+5. All review comments are answered and resolved.
+6. No `ESCALATION` is open.
 
-## 7. Rilis (Grok Bot routine)
-- Build versi baru, tandai dengan nomor versi.
-- Rilis ke beta dulu (sebagian kecil pengguna / kamu sendiri), lalu stable.
-- Pantau error; kalau ada masalah → rollback ke versi sebelumnya.
-- Kamu menyetujui promosi ke stable.
+Merge method: squash. Branch deleted after merge.
 
-## 8. Kalau kuota Claude Code habis di tengah jalan
-Lihat `02-failover-kuota.md`. Singkatnya: Claude menulis `HANDOFF.md`, Grok Bot ambil alih terbatas, lalu Claude review duluan saat aktif kembali.
+## Step 7 — Release (Grok Bot routine or operator)
+- Build with a version number.
+- Release to beta first, then stable.
+- Operator MUST approve promotion to stable.
+- Monitor errors; rollback to previous version if metrics exceed baseline.
+- Gate: operator approves stable promotion.
 
-## Yang kamu lihat tiap tahap
+## Step 8 — If quota runs out at any step
+- Follow `docs/02-failover-kuota.md`. Do not skip the handoff.
 
-| Tahap | Yang kamu baca/putuskan |
+## What the operator sees per step
+
+| Step | Operator action required |
 |---|---|
-| Ide | tulis sendiri |
-| Brief | setujui 1 halaman |
-| Desain | pilih 1 dari 2–3 opsi (gambar/penjelasan) |
-| Kerja | tidak perlu memantau |
-| PR | lihat ringkasan + screenshot |
-| Merge | hanya untuk risiko tinggi |
-| Rilis | setujui promosi stable |
-
-## Pencegahan kode berantakan (tanpa kamu perlu paham kode)
-- Aturan "cari yang sudah ada sebelum membuat baru" ada di `AGENTS.md`.
-- Dependensi baru butuh persetujuanmu.
-- Perubahan struktur butuh catatan keputusan (`docs/adr/`).
-- Cek otomatis di CI (test, lint, pemeriksaan struktur) dijalankan otomatis setiap PR.
+| 0 | write request |
+| 1 | approve brief |
+| 2 | choose option |
+| 3 | none |
+| 4 | none |
+| 5 | approve only high-risk |
+| 6 | approve only high-risk |
+| 7 | approve stable promotion |
