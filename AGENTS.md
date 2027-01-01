@@ -127,4 +127,5 @@ PASS requires zero FINDINGS. ISSUES requires at least one FINDING. BLOCKED means
 - `docs/05-pakai-pstack-lauren.md` — pstack installation and required skills.
 - `docs/06-bukti-dan-merge.md` — evidence, verdict, merge checklist.
 - `docs/07-dr-eggbot.md` — Dr. Eggbot role and prohibitions (Grok Bot meta-bot).
+- `docs/08-papan-dan-a2a.md` — communication bus (repo) and web board.
 - `templates/` — brief, verdict, pr, handoff, creative-asset.
